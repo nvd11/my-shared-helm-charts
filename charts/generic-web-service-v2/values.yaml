@@ -28,6 +28,8 @@ volumeMounts: []
 resources: {}
 securityContext: {}
 podSecurityContext: {}
+# 留空则用 Kubernetes 默认 30s；对"收到 SIGTERM 也不理会"的应用可调小以加快重启
+terminationGracePeriodSeconds: ""
 nodeSelector: {}
 affinity: {}
 tolerations: []
@@ -37,6 +39,19 @@ tolerations: []
 # 默认留空不启用，需要时在具体 app 的 helm values 里覆盖 dnsConfig。
 dnsPolicy: ""
 dnsConfig: {}
+
+# 启动保护：用于启动慢（native 冷启动 / JVM 预热 / 限 CPU）的应用。
+# 启用后 liveness/readiness 会等 startupProbe 成功后才开始生效，
+# 避免容器在尚未监听端口时被 liveness 探针直接杀掉（CrashLoopBackOff）。
+# 默认关闭，按需在具体 app 的 helm values 里开。
+startupProbe:
+  enabled: false
+  path: /
+  port: http
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 36   # 5s * 36 = 180s 启动预算
 
 livenessProbe:
   enabled: true
